@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIPEMD-160</title>
+<style>
+  :root {
+    --fondo: #111827;
+    --panel: #1F2937;
+    --panel-claro: #2A3342;
+    --borde: #374151;
+    --acento: #4B5563;
+    --texto: #E5E7EB;
+  }
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    display: flex;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  main { width: 100%; max-width: 560px; }
+  h1 { margin-bottom: 0.2rem; color: #fff; }
+  p.subtitulo { color: #9CA3AF; margin-top: 0; }
+  .tabs { display: flex; gap: 0.5rem; margin: 1.5rem 0 1rem; }
+  .tabs button {
+    flex: 1;
+    padding: 0.5rem;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--texto);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .tabs button.activa { background: var(--acento); color: #fff; border-color: var(--acento); }
+  label { display: block; margin-top: 1rem; margin-bottom: 0.3rem; font-weight: 600; }
+  textarea, input[type="text"], input[type="file"] {
+    width: 100%;
+    padding: 0.6rem;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 1rem;
+    box-sizing: border-box;
+    background: var(--panel-claro);
+    color: var(--texto);
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .panel { display: none; }
+  .panel.visible { display: block; }
+  button.calcular {
+    margin-top: 1.2rem;
+    width: 100%;
+    padding: 0.7rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--acento);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.calcular:hover { background: var(--borde); }
+  button.calcular:disabled { opacity: 0.6; cursor: wait; }
+  .resultado {
+    margin-top: 1.3rem;
+    padding: 0.8rem;
+    background: var(--panel-claro);
+    border: 2px solid var(--acento);
+    border-radius: 8px;
+    word-break: break-all;
+    font-size: 0.95rem;
+    display: none;
+    color: var(--texto);
+  }
+  .estado {
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    color: #9CA3AF;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>RIPEMD-160</h1>
+  <p class="subtitulo">Corre ripemd160.py tal cual, directamente en el navegador (vía Pyodide).</p>
+
+  <p class="estado" id="estado">Cargando Python en el navegador, un momento...</p>
+
+  <div class="tabs">
+    <button type="button" id="tab-texto" class="activa">Texto</button>
+    <button type="button" id="tab-archivo">Archivo</button>
+    <button type="button" id="tab-hmac">HMAC</button>
+  </div>
+
+  <div id="panel-texto" class="panel visible">
+    <label for="texto">Texto a convertir en hash</label>
+    <textarea id="texto" placeholder="Escribe algo..."></textarea>
+  </div>
+
+  <div id="panel-archivo" class="panel">
+    <label for="archivo">Archivo</label>
+    <input type="file" id="archivo">
+  </div>
+
+  <div id="panel-hmac" class="panel">
+    <label for="clave">Clave</label>
+    <input type="text" id="clave">
+    <label for="mensaje">Mensaje</label>
+    <textarea id="mensaje"></textarea>
+  </div>
+
+  <button class="calcular" id="boton" disabled>Cargando...</button>
+
+  <div class="resultado" id="caja-resultado"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/pyodide@0.26.4/pyodide.js"></script>
+<script>
+  let pyodide = null;
+  let modoActual = "texto";
+
+  const pestañas = {
+    texto: document.getElementById("tab-texto"),
+    archivo: document.getElementById("tab-archivo"),
+    hmac: document.getElementById("tab-hmac"),
+  };
+  const paneles = {
+    texto: document.getElementById("panel-texto"),
+    archivo: document.getElementById("panel-archivo"),
+    hmac: document.getElementById("panel-hmac"),
+  };
+  const boton = document.getElementById("boton");
+  const cajaResultado = document.getElementById("caja-resultado");
+  const estado = document.getElementById("estado");
+
+  function cambiarModo(modo) {
+    modoActual = modo;
+    for (const clave in pestañas) {
+      pestañas[clave].classList.toggle("activa", clave === modo);
+      paneles[clave].classList.toggle("visible", clave === modo);
+    }
+    cajaResultado.style.display = "none";
+  }
+  pestañas.texto.addEventListener("click", () => cambiarModo("texto"));
+  pestañas.archivo.addEventListener("click", () => cambiarModo("archivo"));
+  pestañas.hmac.addEventListener("click", () => cambiarModo("hmac"));
+
+  function mostrarResultado(hex) {
+    cajaResultado.textContent = hex;
+    cajaResultado.style.display = "block";
+  }
+
+  async function iniciar() {
+    pyodide = await loadPyodide();
+    const codigo = await (await fetch("ripemd160.py")).text();
+    await pyodide.runPythonAsync(codigo);   // carga ripemd160.py sin modificarlo
+    estado.style.display = "none";
+    boton.disabled = false;
+    boton.textContent = "Calcular RIPEMD-160";
+  }
+
+  boton.addEventListener("click", async () => {
+    if (modoActual === "texto") {
+      pyodide.globals.set("texto_js", document.getElementById("texto").value);
+      const resultado = pyodide.runPython("ripemd160_hex(texto_js)");
+      mostrarResultado(resultado);
+
+    } else if (modoActual === "hmac") {
+      pyodide.globals.set("clave_js", document.getElementById("clave").value);
+      pyodide.globals.set("mensaje_js", document.getElementById("mensaje").value);
+      const resultado = pyodide.runPython(
+        "hmac_ripemd160(clave_js.encode(), mensaje_js.encode()).hex()"
+      );
+      mostrarResultado(resultado);
+
+    } else if (modoActual === "archivo") {
+      const input = document.getElementById("archivo");
+      if (!input.files.length) {
+        alert("Selecciona un archivo primero.");
+        return;
+      }
+      const buffer = new Uint8Array(await input.files[0].arrayBuffer());
+      pyodide.FS.writeFile("archivo_subido", buffer);
+      const resultado = pyodide.runPython(`
+h = RIPEMD160()
+with open("archivo_subido", "rb") as f:
+    for trozo in iter(lambda: f.read(65536), b""):
+        h.update(trozo)
+h.hexdigest()
+`);
+      mostrarResultado(resultado);
+    }
+  });
+
+  iniciar();
+</script>
+</body>
+</html>
