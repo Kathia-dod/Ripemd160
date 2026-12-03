@@ -92,7 +92,7 @@
 
   <div class="tabs">
     <button type="button" id="tab-texto" class="activa">Texto</button>
-    <button type="button" id="tab-archivo">Archivo</button>
+    <!-- <button type="button" id="tab-archivo">Archivo</button> -->
     <button type="button" id="tab-hmac">HMAC</button>
   </div>
 
@@ -100,12 +100,12 @@
     <label for="texto">Texto a convertir en hash</label>
     <textarea id="texto" placeholder="Escribe algo..."></textarea>
   </div>
-
+<!--
   <div id="panel-archivo" class="panel">
     <label for="archivo">Archivo</label>
     <input type="file" id="archivo">
   </div>
-
+-->
   <div id="panel-hmac" class="panel">
     <label for="clave">Clave</label>
     <input type="text" id="clave">
@@ -125,12 +125,12 @@
 
   const pestañas = {
     texto: document.getElementById("tab-texto"),
-    archivo: document.getElementById("tab-archivo"),
+    //archivo: document.getElementById("tab-archivo"),
     hmac: document.getElementById("tab-hmac"),
   };
   const paneles = {
     texto: document.getElementById("panel-texto"),
-    archivo: document.getElementById("panel-archivo"),
+    //archivo: document.getElementById("panel-archivo"),
     hmac: document.getElementById("panel-hmac"),
   };
   const boton = document.getElementById("boton");
@@ -146,7 +146,7 @@
     cajaResultado.style.display = "none";
   }
   pestañas.texto.addEventListener("click", () => cambiarModo("texto"));
-  pestañas.archivo.addEventListener("click", () => cambiarModo("archivo"));
+  //pestañas.archivo.addEventListener("click", () => cambiarModo("archivo"));
   pestañas.hmac.addEventListener("click", () => cambiarModo("hmac"));
 
   function mostrarResultado(hex) {
@@ -177,7 +177,7 @@
       );
       mostrarResultado(resultado);
 
-    } else if (modoActual === "archivo") {
+    } /*else if (modoActual === "archivo") {
       const input = document.getElementById("archivo");
       if (!input.files.length) {
         alert("Selecciona un archivo primero.");
@@ -193,7 +193,7 @@ with open("archivo_subido", "rb") as f:
 h.hexdigest()
 `);
       mostrarResultado(resultado);
-    }
+    }*/
   });
 
   iniciar();
